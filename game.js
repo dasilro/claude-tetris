@@ -66,6 +66,14 @@ const T_SPIN_SCORES = [400, 800, 1200, 1600]; // by lines cleared (× level)
 const B2B_MULT = 1.5;                         // back-to-back Tetris multiplier
 const PERFECT_CLEAR_BONUS = 2000;             // × level
 const T_TYPE = 3;
+
+// Energy bar and skills
+const ENERGY_MAX = 100;
+const ENERGY_PER_LINE = 10;   // a Tetris gives one extra line's worth
+const QUEUE_SIZE = 5;         // upcoming pieces generated ahead of time
+const SLOW_MS = 10000;
+const SLOW_FACTOR = 2;        // drop interval multiplier while slowed
+const PIECE_NAMES = ['', 'I', 'O', 'T', 'S', 'Z', 'J', 'L', 'Nut', 'Plus', 'U', 'Y', 'Dot'];
 const EFFECT_MS = 1600;                       // floating message lifetime
 const FLASH_MS = 350;
 
@@ -85,6 +93,19 @@ const freezeEl = document.getElementById('freeze');
 const freezeTimeEl = document.getElementById('freeze-time');
 const comboEl = document.getElementById('combo');
 const comboValueEl = document.getElementById('combo-value');
+const energySectionEl = document.getElementById('energy-section');
+const energyFillEl = document.getElementById('energy-fill');
+const energyHintEl = document.getElementById('energy-hint');
+const holdSectionEl = document.getElementById('hold-section');
+const holdCtx = document.getElementById('hold-canvas').getContext('2d');
+const peekSectionEl = document.getElementById('peek');
+const peekCanvas = document.getElementById('peek-canvas');
+const peekCtx = peekCanvas.getContext('2d');
+const slowEl = document.getElementById('slow');
+const slowTimeEl = document.getElementById('slow-time');
+const skillMenuEl = document.getElementById('skill-menu');
+const skillTitleEl = document.getElementById('skill-title');
+const skillListEl = document.getElementById('skill-list');
 
 const THEME_KEY = 'tetris-theme';
 const themeColors = { grid: '#22222e', shine: 'rgba(255,255,255,0.12)' };
@@ -99,7 +120,7 @@ function setTheme(theme, persist = true) {
   const light = theme === 'light';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   themeBtn.setAttribute('aria-pressed', String(light));
-  themeBtn.setAttribute('aria-label', light ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
+  themeBtn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
   themeBtn.textContent = light ? '🌙' : '☀️';
   if (persist) {
     try { localStorage.setItem(THEME_KEY, light ? 'light' : 'dark'); } catch (e) { /* ignore */ }
@@ -114,36 +135,39 @@ function initTheme() {
   setTheme(saved === 'light' ? 'light' : 'dark', false);
 }
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, powerupPending, freezeLeft;
+let board, current, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, freezeLeft;
 let combo, b2b, lastMoveWasRotation, effects, flash;
+let queue, held, energy, slowLeft, peekLeft, snapshot;
+let menuOpen = false, menuItems = [], menuIndex = 0;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
-function randomPiece() {
-  if (powerupPending) {
-    powerupPending = false;
-    const type = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+function makePiece(type) {
+  if (POWERUPS[type])
     return { type, power: true, shape: [[type]], x: Math.floor(COLS / 2), y: 0 };
-  }
+  const shape = PIECES[type].map(row => [...row]);
+  return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+function randomPiece() {
   const extras = PIECES.length - FIRST_EXTRA;
   const roll = Math.random();
   const type = roll < EXTRA_CHANCE * extras
     ? FIRST_EXTRA + Math.floor(roll / EXTRA_CHANCE)
     : Math.floor(Math.random() * (FIRST_EXTRA - 1)) + 1;
-  const shape = PIECES[type].map(row => [...row]);
-  return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+  return makePiece(type);
 }
 
-function collide(shape, ox, oy) {
+function collide(shape, ox, oy, b = board) {
   for (let r = 0; r < shape.length; r++) {
     for (let c = 0; c < shape[r].length; c++) {
       if (!shape[r][c]) continue;
       const nx = ox + c;
       const ny = oy + r;
       if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
-      if (ny >= 0 && board[ny][nx]) return true;
+      if (ny >= 0 && b[ny][nx]) return true;
     }
   }
   return false;
@@ -209,8 +233,9 @@ function clearLines(tspin = false) {
   if (cleared) {
     const before = lines;
     lines += cleared;
-    if (Math.floor(lines / POWERUP_EVERY) > Math.floor(before / POWERUP_EVERY)) powerupPending = true;
+    if (Math.floor(lines / POWERUP_EVERY) > Math.floor(before / POWERUP_EVERY)) queue.splice(1, 0, makePiece(POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)])); // next-but-one piece
     scoreTurn(cleared, tspin);
+    gainEnergy(cleared * ENERGY_PER_LINE + (cleared === 4 ? ENERGY_PER_LINE : 0));
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
   } else {
@@ -327,6 +352,10 @@ function playSound(kind) {
     [7, 3, 10, 15].forEach((n, i) => tone(semitone(n), i * 0.06, 0.14, 'sawtooth'));
   } else if (kind === 'b2b') {
     tone(semitone(19), 0.3, 0.2, 'triangle', 0.08);
+  } else if (kind === 'ready') {
+    [0, 7, 12].forEach((n, i) => tone(semitone(n), i * 0.08, 0.15, 'triangle', 0.07));
+  } else if (kind === 'skill') {
+    [12, 16, 19].forEach((n, i) => tone(semitone(n), i * 0.05, 0.12, 'sine', 0.08));
   } else if (kind === 'perfect') {
     [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => tone(semitone(n), i * 0.08, 0.25, 'triangle', 0.08));
   }
@@ -335,6 +364,193 @@ function playSound(kind) {
 function updateComboHUD() {
   comboEl.hidden = combo < 2;
   comboValueEl.textContent = 'x' + combo;
+}
+
+// ---- Energy and skills ----
+function gainEnergy(amount) {
+  const wasFull = energy >= ENERGY_MAX;
+  energy = Math.min(ENERGY_MAX, energy + amount);
+  if (!wasFull && energy >= ENERGY_MAX) {
+    announce('ENERGY READY - PRESS E', '#7aa2f7');
+    playSound('ready');
+  }
+}
+
+function updateEnergyHUD() {
+  energyFillEl.style.width = (energy / ENERGY_MAX * 100) + '%';
+  energySectionEl.classList.toggle('ready', energy >= ENERGY_MAX);
+  energyHintEl.textContent = energy >= ENERGY_MAX ? 'READY (E)' : '';
+}
+
+function updateSlowHUD() {
+  slowEl.hidden = slowLeft <= 0;
+  slowTimeEl.textContent = Math.ceil(slowLeft / 1000) + 's';
+}
+
+// Draws a shape trimmed to its blocks, centered on pixel (cx, cy).
+function drawPieceCentered(context, shape, cx, cy, size) {
+  const cells = [];
+  shape.forEach((row, r) => row.forEach((v, c) => { if (v) cells.push([r, c, v]); }));
+  if (!cells.length) return;
+  const minR = Math.min(...cells.map(k => k[0])), maxR = Math.max(...cells.map(k => k[0]));
+  const minC = Math.min(...cells.map(k => k[1])), maxC = Math.max(...cells.map(k => k[1]));
+  context.save();
+  context.translate(cx - (maxC - minC + 1) * size / 2, cy - (maxR - minR + 1) * size / 2);
+  for (const [r, c, v] of cells) drawBlock(context, c - minC, r - minR, v, size);
+  context.restore();
+}
+
+function updatePeekHUD() {
+  peekSectionEl.hidden = peekLeft <= 0;
+  if (peekLeft <= 0) return;
+  peekCtx.clearRect(0, 0, peekCanvas.width, peekCanvas.height);
+  for (let i = 0; i < QUEUE_SIZE; i++)
+    drawPieceCentered(peekCtx, queue[i].shape, peekCanvas.width / 2, 20 + i * 40, 12);
+}
+
+function updateHoldHUD() {
+  holdSectionEl.hidden = held === null;
+  if (held === null) return;
+  holdCtx.clearRect(0, 0, 120, 72);
+  drawPieceCentered(holdCtx, makePiece(held).shape, 60, 36, 18);
+}
+
+// Hold: stores the current piece; the next one enters. Press C to bring it back.
+function holdCurrent() {
+  held = current.type;
+  snapshot = null; // undoing across a hold would duplicate pieces
+  spawn();
+  updateHoldHUD();
+}
+
+function releaseHold() {
+  if (held === null) return;
+  const piece = makePiece(held);
+  if (collide(piece.shape, piece.x, piece.y)) return;
+  queue.unshift(makePiece(current.type)); // current piece goes back to the front of the queue
+  current = piece;
+  held = null;
+  snapshot = null;
+  lastMoveWasRotation = false;
+  drawNext();
+  updatePeekHUD();
+  updateHoldHUD();
+}
+
+function undoReason() {
+  if (!snapshot) return 'Nothing to undo';
+  const p = makePiece(snapshot.type);
+  return collide(p.shape, p.x, p.y, snapshot.board) ? 'No room' : null;
+}
+
+function undoPlacement() {
+  const s = snapshot;
+  board = s.board.map(row => [...row]);
+  queue = [...s.queue];
+  ({ score, lines, level, dropInterval, combo, b2b } = s);
+  current = makePiece(s.type);
+  snapshot = null;
+  lastMoveWasRotation = false;
+  drawNext();
+  updatePeekHUD();
+}
+
+function swapChoices() {
+  const types = [];
+  for (let t = 1; t < FIRST_EXTRA + 5; t++) if (t !== current.type) types.push(t);
+  for (let i = types.length - 1; i > 0; i--) { // shuffle
+    const j = Math.floor(Math.random() * (i + 1));
+    [types[i], types[j]] = [types[j], types[i]];
+  }
+  return types.slice(0, 3).map(type => {
+    const piece = makePiece(type);
+    return {
+      label: PIECE_NAMES[type],
+      shape: piece.shape,
+      reason: collide(piece.shape, piece.x, piece.y) ? 'No room' : null,
+      use() { current = piece; lastMoveWasRotation = false; drawNext(); finishSkill('SWAP'); },
+    };
+  });
+}
+
+// Each skill: label, reason it can't be used right now (or null), and use().
+// `use` returns true when it opens a follow-up menu instead of finishing.
+const SKILLS = [
+  { label: 'Peek next 5', reason: () => null, use() { peekLeft = QUEUE_SIZE; updatePeekHUD(); finishSkill('PEEK'); } },
+  { label: 'Swap piece', reason: () => (current.power ? 'Not for power-ups' : null),
+    use() { showMenu('PICK A PIECE', swapChoices()); return true; } },
+  { label: 'Slow time (10s)', reason: () => null, use() { slowLeft = SLOW_MS; updateSlowHUD(); finishSkill('SLOW TIME'); } },
+  { label: 'Undo last placement', reason: undoReason, use() { undoPlacement(); finishSkill('UNDO'); } },
+  { label: 'Hold piece', reason: () => (held !== null ? 'Hold slot in use' : null), use() { holdCurrent(); finishSkill('HOLD'); } },
+];
+
+function finishSkill(text) {
+  energy = 0; // the whole bar is spent, even if the skill was undone later
+  announce(text, '#7aa2f7');
+  playSound('skill');
+  closeMenu();
+}
+
+function showMenu(title, items) {
+  menuItems = items;
+  menuIndex = Math.max(0, items.findIndex(i => !i.reason));
+  skillTitleEl.textContent = title;
+  skillListEl.textContent = '';
+  items.forEach((item, i) => {
+    const li = document.createElement('li');
+    li.classList.toggle('selected', i === menuIndex);
+    li.classList.toggle('disabled', !!item.reason);
+    if (item.shape) {
+      const cv = document.createElement('canvas');
+      cv.width = 48; cv.height = 48;
+      drawPieceCentered(cv.getContext('2d'), item.shape, 24, 24, 10);
+      li.appendChild(cv);
+    }
+    li.appendChild(document.createTextNode(`${i + 1}. ${item.label}`));
+    if (item.reason) {
+      const why = document.createElement('span');
+      why.className = 'reason';
+      why.textContent = item.reason;
+      li.appendChild(why);
+    }
+    skillListEl.appendChild(li);
+  });
+  skillMenuEl.classList.remove('hidden');
+}
+
+function openMenu() {
+  if (menuOpen || paused || gameOver || energy < ENERGY_MAX) return;
+  menuOpen = true;
+  cancelAnimationFrame(animId);
+  showMenu('CHOOSE A SKILL', SKILLS.map(s => ({ label: s.label, reason: s.reason(), use: () => s.use() })));
+}
+
+function closeMenu() {
+  if (!menuOpen) return;
+  menuOpen = false;
+  skillMenuEl.classList.add('hidden');
+  lastTime = performance.now();
+  updateHUD();
+  draw();
+  if (!gameOver) animId = requestAnimationFrame(loop);
+}
+
+function chooseMenuItem(i) {
+  const item = menuItems[i];
+  if (!item || item.reason) return;
+  item.use();
+}
+
+function handleMenuKey(e) {
+  e.preventDefault();
+  if (e.code === 'KeyE' || e.code === 'Escape') { closeMenu(); return; }
+  const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (digit) { chooseMenuItem(+digit[1] - 1); return; }
+  if (e.code === 'Enter') { chooseMenuItem(menuIndex); return; }
+  if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+    menuIndex = (menuIndex + (e.code === 'ArrowDown' ? 1 : -1) + menuItems.length) % menuItems.length;
+    [...skillListEl.children].forEach((li, i) => li.classList.toggle('selected', i === menuIndex));
+  }
 }
 
 function ghostY() {
@@ -410,6 +626,10 @@ function applyPowerup() {
 }
 
 function lockPiece() {
+  snapshot = {
+    board: board.map(row => [...row]), type: current.type, queue: [...queue],
+    score, lines, level, dropInterval, combo, b2b,
+  };
   const tspin = isTSpin();
   if (current.power) applyPowerup(); else merge();
   clearLines(tspin);
@@ -417,13 +637,15 @@ function lockPiece() {
 }
 
 function spawn() {
-  current = next;
+  current = queue.shift();
+  while (queue.length < QUEUE_SIZE) queue.push(randomPiece());
   lastMoveWasRotation = false;
-  next = randomPiece();
+  if (peekLeft > 0) peekLeft--;
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
   drawNext();
+  updatePeekHUD();
 }
 
 function updateFreezeHUD() {
@@ -436,6 +658,8 @@ function updateHUD() {
   linesEl.textContent = lines;
   levelEl.textContent = level;
   updateComboHUD();
+  updateEnergyHUD();
+  updateSlowHUD();
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -502,7 +726,7 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-  const shape = next.shape;
+  const shape = queue[0].shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
   for (let r = 0; r < shape.length; r++)
@@ -514,7 +738,7 @@ function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  overlayScore.textContent = `Score: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
 }
 
@@ -526,14 +750,14 @@ function togglePause() {
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
+    overlayTitle.textContent = 'PAUSED';
     overlayScore.textContent = '';
     overlay.classList.remove('hidden');
   }
 }
 
 function loop(ts) {
-  if (gameOver || paused) return;
+  if (gameOver || paused || menuOpen) return;
   const dt = ts - lastTime;
   lastTime = ts;
   if (freezeLeft > 0) {
@@ -542,7 +766,11 @@ function loop(ts) {
   } else {
     dropAccum += dt;
   }
-  if (dropAccum >= dropInterval) {
+  if (slowLeft > 0) {
+    slowLeft = Math.max(0, slowLeft - dt);
+    updateSlowHUD();
+  }
+  if (dropAccum >= dropInterval * (slowLeft > 0 ? SLOW_FACTOR : 1)) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
@@ -566,8 +794,14 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
-  powerupPending = false;
   freezeLeft = 0;
+  energy = 0;
+  held = null;
+  slowLeft = 0;
+  peekLeft = 0;
+  snapshot = null;
+  menuOpen = false;
+  skillMenuEl.classList.add('hidden');
   combo = 0;
   b2b = false;
   lastMoveWasRotation = false;
@@ -575,8 +809,9 @@ function init() {
   flash = null;
   updateFreezeHUD();
   lastTime = performance.now();
-  next = randomPiece();
+  queue = [randomPiece()];
   spawn();
+  updateHoldHUD();
   updateHUD();
   overlay.classList.add('hidden');
   cancelAnimationFrame(animId);
@@ -587,9 +822,16 @@ document.addEventListener('keydown', e => {
   if (e.target === themeBtn) themeBtn.blur();
   initAudio(); // browsers only allow audio after a user gesture
   if (e.code === 'KeyM') { muted = !muted; return; }
+  if (menuOpen) { handleMenuKey(e); return; }
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
+    case 'KeyE':
+      openMenu();
+      break;
+    case 'KeyC':
+      releaseHold();
+      break;
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) { current.x--; lastMoveWasRotation = false; }
       break;

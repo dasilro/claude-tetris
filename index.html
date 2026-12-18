@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <button id="theme-toggle" type="button" aria-label="Cambiar a modo claro" aria-pressed="false" title="Cambiar tema">☀️</button>
+  <button id="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false" title="Toggle theme">☀️</button>
   <div class="wrapper">
     <h1 class="title">TETRIS</h1>
 
@@ -34,6 +34,26 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
+        <div class="panel-section" id="energy-section">
+          <span class="label">ENERGY <span class="hint" id="energy-hint"></span></span>
+          <div class="bar"><div id="energy-fill"></div></div>
+        </div>
+
+        <div class="panel-section" id="hold-section" hidden>
+          <span class="label">HOLD</span>
+          <canvas id="hold-canvas" width="120" height="72"></canvas>
+        </div>
+
+        <div class="panel-section" id="peek" hidden>
+          <span class="label">NEXT 5</span>
+          <canvas id="peek-canvas" width="120" height="200"></canvas>
+        </div>
+
+        <div class="panel-section" id="slow" hidden>
+          <span class="label">🐢 SLOW</span>
+          <span class="value" id="slow-time">0s</span>
+        </div>
+
         <div class="panel-section" id="combo" hidden>
           <span class="label">COMBO</span>
           <span class="value" id="combo-value">x0</span>
@@ -47,22 +67,32 @@
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
-            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd> rotar</li>
-            <li><kbd>↓</kbd> bajar</li>
-            <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
-            <li><kbd>M</kbd> sonido</li>
+            <li><kbd>←</kbd><kbd>→</kbd> move</li>
+            <li><kbd>↑</kbd> rotate</li>
+            <li><kbd>↓</kbd> soft drop</li>
+            <li><kbd>Space</kbd> hard drop</li>
+            <li><kbd>P</kbd> pause</li>
+            <li><kbd>M</kbd> sound</li>
+            <li><kbd>E</kbd> skills</li>
+            <li><kbd>C</kbd> take held piece</li>
           </ul>
         </div>
       </aside>
+    </div>
+
+    <div id="skill-menu" class="overlay hidden">
+      <div class="overlay-box">
+        <p id="skill-title">CHOOSE A SKILL</p>
+        <ul id="skill-list"></ul>
+        <p class="skill-help">1-5 or ↑↓ + Enter · E / Esc to cancel</p>
+      </div>
     </div>
 
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+        <button id="restart-btn">Restart</button>
       </div>
     </div>
     </div>

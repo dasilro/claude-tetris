@@ -236,3 +236,68 @@ kbd {
 }
 
 [hidden] { display: none !important; }
+
+/* ---- Energy bar and skills ---- */
+.bar {
+  height: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+#energy-fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+
+#energy-section.ready #energy-fill {
+  animation: energy-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes energy-pulse {
+  50% { opacity: 0.45; }
+}
+
+.hint {
+  color: var(--accent);
+  margin-left: 6px;
+}
+
+#skill-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  text-align: left;
+}
+
+#skill-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+#skill-list li.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+#skill-list li.disabled {
+  opacity: 0.45;
+}
+
+#skill-list .reason {
+  margin-left: auto;
+  font-size: 0.75em;
+  color: var(--muted);
+}
+
+.skill-help {
+  font-size: 0.75em;
+  color: var(--muted);
+}
