@@ -13,6 +13,11 @@ const COLORS = [
   '#e57373', // Z - red
   '#90caf9', // J - pale blue
   '#ffb74d', // L - orange
+  '#b0bec5', // N - nut (gris metálico)
+  '#f06292', // + - plus (rosa)
+  '#4db6ac', // U - teal
+  '#fff176', // Y - lima/amarillo claro
+  '#a1887f', // 1x1 - punto (marrón)
 ];
 
 const PIECES = [
@@ -24,7 +29,15 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[8,8,8],[8,0,8],[8,8,8]],                  // N - tuerca (reto)
+  [[0,9,0],[9,9,9],[0,9,0]],                  // + - cruz
+  [[10,0,10],[10,10,10],[0,0,0]],             // U
+  [[0,11,0,0],[11,11,11,11],[0,0,0,0],[0,0,0,0]], // Y
+  [[12]],                                      // 1x1 - punto
 ];
+
+const FIRST_EXTRA = 8;     // primera pieza especial (tuerca, +, U, Y, 1x1)
+const EXTRA_CHANCE = 0.05; // probabilidad de cada pieza especial (reto)
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -76,7 +89,11 @@ function createBoard() {
 }
 
 function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+  const extras = PIECES.length - FIRST_EXTRA;
+  const roll = Math.random();
+  const type = roll < EXTRA_CHANCE * extras
+    ? FIRST_EXTRA + Math.floor(roll / EXTRA_CHANCE)
+    : Math.floor(Math.random() * (FIRST_EXTRA - 1)) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
