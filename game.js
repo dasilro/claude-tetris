@@ -13,11 +13,17 @@ const COLORS = [
   '#e57373', // Z - red
   '#90caf9', // J - pale blue
   '#ffb74d', // L - orange
-  '#b0bec5', // N - nut (gris metálico)
-  '#f06292', // + - plus (rosa)
+  '#b0bec5', // N - nut (metallic gray)
+  '#f06292', // + - plus (pink)
   '#4db6ac', // U - teal
-  '#fff176', // Y - lima/amarillo claro
-  '#a1887f', // 1x1 - punto (marrón)
+  '#fff176', // Y - light yellow
+  '#a1887f', // 1x1 - dot (brown)
+  '#ff7043', // 13 power-up: bomb
+  '#ffee58', // 14 power-up: lightning
+  '#ce93d8', // 15 power-up: tint
+  '#8d6e63', // 16 power-up: gravity
+  '#80deea', // 17 power-up: freeze
+  '#f5f5f5', // 18 wildcard (tinted block)
 ];
 
 const PIECES = [
@@ -29,15 +35,29 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
-  [[8,8,8],[8,0,8],[8,8,8]],                  // N - tuerca (reto)
-  [[0,9,0],[9,9,9],[0,9,0]],                  // + - cruz
+  [[8,8,8],[8,0,8],[8,8,8]],                  // N - nut (challenge)
+  [[0,9,0],[9,9,9],[0,9,0]],                  // + - plus
   [[10,0,10],[10,10,10],[0,0,0]],             // U
   [[0,11,0,0],[11,11,11,11],[0,0,0,0],[0,0,0,0]], // Y
-  [[12]],                                      // 1x1 - punto
+  [[12]],                                      // 1x1 - dot
 ];
 
-const FIRST_EXTRA = 8;     // primera pieza especial (tuerca, +, U, Y, 1x1)
-const EXTRA_CHANCE = 0.05; // probabilidad de cada pieza especial (reto)
+const FIRST_EXTRA = 8;     // first special piece (nut, +, U, Y, 1x1)
+const EXTRA_CHANCE = 0.05; // chance of each special piece (challenge)
+
+// Power-ups: every POWERUP_EVERY lines the next piece is a 1-block power-up
+// that fires its effect on landing (instead of locking into the board).
+const POWERUP_EVERY = 5;
+const FREEZE_MS = 5000;
+const WILD = 18; // wildcard: fills one empty gap when checking for a full row
+const POWERUPS = {
+  13: { name: 'bomb',      icon: '💣' },
+  14: { name: 'lightning', icon: '⚡' },
+  15: { name: 'tint',      icon: '🎨' },
+  16: { name: 'gravity',   icon: '⬇️' },
+  17: { name: 'freeze',    icon: '❄️' },
+};
+const POWERUP_TYPES = Object.keys(POWERUPS).map(Number);
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -53,6 +73,8 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
+const freezeEl = document.getElementById('freeze');
+const freezeTimeEl = document.getElementById('freeze-time');
 
 const THEME_KEY = 'tetris-theme';
 const themeColors = { grid: '#22222e', shine: 'rgba(255,255,255,0.12)' };
@@ -82,13 +104,18 @@ function initTheme() {
   setTheme(saved === 'light' ? 'light' : 'dark', false);
 }
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, powerupPending, freezeLeft;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
 function randomPiece() {
+  if (powerupPending) {
+    powerupPending = false;
+    const type = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+    return { type, power: true, shape: [[type]], x: Math.floor(COLS / 2), y: 0 };
+  }
   const extras = PIECES.length - FIRST_EXTRA;
   const roll = Math.random();
   const type = roll < EXTRA_CHANCE * extras
@@ -139,10 +166,16 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+// Full row: each wildcard can cover one empty gap in its row.
+function rowComplete(row) {
+  const empty = row.filter(v => v === 0).length;
+  return empty === 0 || empty <= row.filter(v => v === WILD).length;
+}
+
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
-    if (board[r].every(v => v !== 0)) {
+    if (rowComplete(board[r])) {
       board.splice(r, 1);
       board.unshift(new Array(COLS).fill(0));
       cleared++;
@@ -150,7 +183,9 @@ function clearLines() {
     }
   }
   if (cleared) {
+    const before = lines;
     lines += cleared;
+    if (Math.floor(lines / POWERUP_EVERY) > Math.floor(before / POWERUP_EVERY)) powerupPending = true;
     score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
@@ -181,8 +216,55 @@ function softDrop() {
   }
 }
 
+// Each power-up receives the cell (x, y) where it lands.
+function bombPowerup(x, y) { // 3×3 area
+  for (let r = y - 1; r <= y + 1; r++)
+    for (let c = x - 1; c <= x + 1; c++)
+      if (r >= 0 && r < ROWS && c >= 0 && c < COLS) board[r][c] = 0;
+}
+
+function lightningPowerup(x, y) { // entire row and column
+  board[y].fill(0);
+  for (let r = 0; r < ROWS; r++) board[r][x] = 0;
+}
+
+function tintPowerup(x, y) { // all blocks of one color → wildcards
+  let target = y + 1 < ROWS ? board[y + 1][x] : 0; // color it lands on
+  if (!target || target === WILD) {
+    const count = {};
+    for (const row of board) for (const v of row) if (v && v !== WILD) count[v] = (count[v] || 0) + 1;
+    target = +Object.keys(count).sort((a, b) => count[b] - count[a])[0] || 0;
+  }
+  if (!target) return;
+  for (const row of board)
+    for (let c = 0; c < COLS; c++) if (row[c] === target) row[c] = WILD;
+}
+
+function gravityPowerup() { // compact gaps in every column
+  for (let c = 0; c < COLS; c++) {
+    const col = board.map(row => row[c]).filter(v => v);
+    for (let r = ROWS - 1; r >= 0; r--) board[r][c] = col.pop() || 0;
+  }
+}
+
+function freezePowerup() { // no automatic drop for FREEZE_MS
+  freezeLeft = FREEZE_MS;
+}
+
+const POWERUP_EFFECTS = {
+  13: bombPowerup,
+  14: lightningPowerup,
+  15: tintPowerup,
+  16: gravityPowerup,
+  17: freezePowerup,
+};
+
+function applyPowerup() {
+  POWERUP_EFFECTS[current.type](current.x, current.y);
+}
+
 function lockPiece() {
-  merge();
+  if (current.power) applyPowerup(); else merge();
   clearLines();
   spawn();
 }
@@ -194,6 +276,11 @@ function spawn() {
     endGame();
   }
   drawNext();
+}
+
+function updateFreezeHUD() {
+  freezeEl.hidden = freezeLeft <= 0;
+  freezeTimeEl.textContent = Math.ceil(freezeLeft / 1000) + 's';
 }
 
 function updateHUD() {
@@ -211,6 +298,14 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   // highlight
   context.fillStyle = themeColors.shine;
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  const icon = POWERUPS[colorIndex]?.icon || (colorIndex === WILD ? '★' : '');
+  if (icon) {
+    context.fillStyle = '#222';
+    context.font = `${Math.floor(size * 0.6)}px sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(icon, x * size + size / 2, y * size + size / 2 + 1);
+  }
   context.globalAlpha = 1;
 }
 
@@ -290,7 +385,12 @@ function loop(ts) {
   if (gameOver || paused) return;
   const dt = ts - lastTime;
   lastTime = ts;
-  dropAccum += dt;
+  if (freezeLeft > 0) {
+    freezeLeft = Math.max(0, freezeLeft - dt);
+    updateFreezeHUD();
+  } else {
+    dropAccum += dt;
+  }
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
@@ -300,8 +400,8 @@ function loop(ts) {
     }
   }
   draw();
-  // endGame() puede haberse llamado dentro de este frame (vía lockPiece → spawn);
-  // cancelAnimationFrame no cancela el frame en curso, así que no se reprograma.
+  // endGame() may have been called within this frame (via lockPiece → spawn);
+  // cancelAnimationFrame doesn't cancel the current frame, so don't reschedule it.
   if (!gameOver) animId = requestAnimationFrame(loop);
 }
 
@@ -314,6 +414,9 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
+  powerupPending = false;
+  freezeLeft = 0;
+  updateFreezeHUD();
   lastTime = performance.now();
   next = randomPiece();
   spawn();
@@ -353,7 +456,7 @@ restartBtn.addEventListener('click', init);
 
 themeBtn.addEventListener('click', () => {
   setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
-  themeBtn.blur(); // evita que Space/Enter vuelvan a activar el botón
+  themeBtn.blur(); // prevents Space/Enter from re-triggering the button
 });
 
 initTheme();

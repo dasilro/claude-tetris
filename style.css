@@ -91,7 +91,7 @@ body {
   box-shadow: 0 0 40px var(--shadow);
 }
 
-/* ---- Panel lateral ---- */
+/* ---- Side panel ---- */
 .panel {
   width: 160px;
   display: flex;
@@ -128,7 +128,7 @@ body {
   border-radius: 4px;
 }
 
-/* ---- Controles ---- */
+/* ---- Controls ---- */
 .controls ul {
   list-style: none;
   display: flex;
@@ -209,7 +209,7 @@ kbd {
   background: var(--accent-hover);
 }
 
-/* ---- Toggle de tema ---- */
+/* ---- Theme toggle ---- */
 #theme-toggle {
   position: fixed;
   top: 16px;
@@ -234,3 +234,5 @@ kbd {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+[hidden] { display: none !important; }
