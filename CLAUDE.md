@@ -16,6 +16,7 @@ Open `index.html` directly, or serve statically: `python3 -m http.server 8000` �
 - `style.css` – dark/retro theme.
 - `game.js` – all logic in one file: board is a `ROWS×COLS` matrix (0 = empty, 1–18 = color index); pieces are square matrices rotated via `rotateCW`; `collide`, `tryRotate` (wall kicks ±1/±2), `ghostY`, `lockPiece`, `clearLines`; `requestAnimationFrame` `loop` accumulates time against `dropInterval`.
 - Power-ups: every `POWERUP_EVERY` (5) lines the next piece is a 1-block power-up (types 13–17: bomb, lightning, tint, gravity, freeze) that fires `applyPowerup` on landing instead of merging. Tint turns a color into wildcard cells (`WILD`=18), each filling one gap when checking a full row (`rowComplete`). Freeze sets `freezeLeft` (5 s without auto-drop).
+- Combos (`scoreTurn`): consecutive pieces that clear lines multiply points by `combo` (×1, ×2, ×3…; a piece without a clear resets it). T-spin (`isTSpin`: T piece, last move a rotation, ≥3 of 4 corners filled) uses `T_SPIN_SCORES`; back-to-back Tetris ×1.5 (any other line clear breaks the chain); perfect clear +2000 × level. Floating messages (`announce`/`drawEffects`) and Web Audio sounds (`playSound`, `M` mutes).
 - Scoring: `LINE_SCORES` × level; hard drop +2/cell, soft drop +1/row. Level up every 10 lines; interval = `max(100, 1000 − (level−1)×90)` ms.
 
 ## Gotchas
