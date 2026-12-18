@@ -93,11 +93,31 @@ body {
 
 /* ---- Side panel ---- */
 .panel {
-  width: 160px;
+  display: grid;
+  grid-template-columns: 160px 160px;
+  column-gap: 28px;
+  row-gap: 20px;
+  align-items: start;
+  padding-top: 4px;
+}
+
+/* Left column: its sections become direct grid items in column 1
+   (SCORE, LINES, LEVEL, NEXT, ENERGY, HOLD fill rows 1-6 in order). */
+.panel-main {
+  display: contents;
+}
+
+.panel-main > * {
+  grid-column: 1;
+}
+
+/* Right column: starts on row 4, level with the NEXT block. */
+.panel-side {
+  grid-column: 2;
+  grid-row: 4 / span 3;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding-top: 4px;
 }
 
 .panel-section {
@@ -121,7 +141,8 @@ body {
   letter-spacing: 1px;
 }
 
-#next-canvas {
+#next-canvas,
+#hold-canvas {
   display: block;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -300,4 +321,12 @@ kbd {
 .skill-help {
   font-size: 0.75em;
   color: var(--muted);
+}
+
+#hold-section {
+  transition: opacity 0.15s;
+}
+
+#hold-section.locked {
+  opacity: 0.35;
 }

@@ -137,7 +137,7 @@ function initTheme() {
 
 let board, current, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, freezeLeft;
 let combo, b2b, lastMoveWasRotation, effects, flash;
-let queue, held, energy, slowLeft, peekLeft, snapshot;
+let queue, held, holdLocked, energy, slowLeft, peekLeft, snapshot;
 let menuOpen = false, menuItems = [], menuIndex = 0;
 
 function createBoard() {
@@ -409,31 +409,27 @@ function updatePeekHUD() {
 }
 
 function updateHoldHUD() {
-  holdSectionEl.hidden = held === null;
-  if (held === null) return;
+  holdSectionEl.classList.toggle('locked', holdLocked); // dimmed until the current piece settles
   holdCtx.clearRect(0, 0, 120, 72);
-  drawPieceCentered(holdCtx, makePiece(held).shape, 60, 36, 18);
+  if (held !== null) drawPieceCentered(holdCtx, makePiece(held).shape, 60, 36, 18);
 }
 
-// Hold: stores the current piece; the next one enters. Press C to bring it back.
-function holdCurrent() {
-  held = current.type;
-  snapshot = null; // undoing across a hold would duplicate pieces
-  spawn();
-  updateHoldHUD();
-}
-
-function releaseHold() {
-  if (held === null) return;
-  const piece = makePiece(held);
-  if (collide(piece.shape, piece.x, piece.y)) return;
-  queue.unshift(makePiece(current.type)); // current piece goes back to the front of the queue
-  current = piece;
-  held = null;
-  snapshot = null;
-  lastMoveWasRotation = false;
-  drawNext();
-  updatePeekHUD();
+// Hold: stash the current piece, or swap it with the stashed one.
+// Allowed once per piece; the lock is released when the next piece spawns.
+function holdPiece() {
+  if (holdLocked) return;
+  if (held === null) {
+    held = current.type;
+    spawn(); // brings in the next piece (and releases the lock)
+  } else {
+    const piece = makePiece(held); // stashed piece re-enters at the spawn position, unrotated
+    if (collide(piece.shape, piece.x, piece.y)) return;
+    held = current.type;
+    current = piece;
+    lastMoveWasRotation = false;
+    drawNext();
+  }
+  holdLocked = true;
   updateHoldHUD();
 }
 
@@ -447,12 +443,13 @@ function undoPlacement() {
   const s = snapshot;
   board = s.board.map(row => [...row]);
   queue = [...s.queue];
-  ({ score, lines, level, dropInterval, combo, b2b } = s);
+  ({ score, lines, level, dropInterval, combo, b2b, held } = s);
   current = makePiece(s.type);
   snapshot = null;
   lastMoveWasRotation = false;
   drawNext();
   updatePeekHUD();
+  updateHoldHUD();
 }
 
 function swapChoices() {
@@ -481,7 +478,6 @@ const SKILLS = [
     use() { showMenu('PICK A PIECE', swapChoices()); return true; } },
   { label: 'Slow time (10s)', reason: () => null, use() { slowLeft = SLOW_MS; updateSlowHUD(); finishSkill('SLOW TIME'); } },
   { label: 'Undo last placement', reason: undoReason, use() { undoPlacement(); finishSkill('UNDO'); } },
-  { label: 'Hold piece', reason: () => (held !== null ? 'Hold slot in use' : null), use() { holdCurrent(); finishSkill('HOLD'); } },
 ];
 
 function finishSkill(text) {
@@ -628,7 +624,7 @@ function applyPowerup() {
 function lockPiece() {
   snapshot = {
     board: board.map(row => [...row]), type: current.type, queue: [...queue],
-    score, lines, level, dropInterval, combo, b2b,
+    score, lines, level, dropInterval, combo, b2b, held,
   };
   const tspin = isTSpin();
   if (current.power) applyPowerup(); else merge();
@@ -640,6 +636,7 @@ function spawn() {
   current = queue.shift();
   while (queue.length < QUEUE_SIZE) queue.push(randomPiece());
   lastMoveWasRotation = false;
+  holdLocked = false;
   if (peekLeft > 0) peekLeft--;
   if (collide(current.shape, current.x, current.y)) {
     endGame();
@@ -797,6 +794,7 @@ function init() {
   freezeLeft = 0;
   energy = 0;
   held = null;
+  holdLocked = false;
   slowLeft = 0;
   peekLeft = 0;
   snapshot = null;
@@ -830,7 +828,9 @@ document.addEventListener('keydown', e => {
       openMenu();
       break;
     case 'KeyC':
-      releaseHold();
+    case 'ShiftLeft':
+    case 'ShiftRight':
+      holdPiece();
       break;
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) { current.x--; lastMoveWasRotation = false; }

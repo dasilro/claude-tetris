@@ -16,66 +16,70 @@
       <canvas id="board" width="300" height="600"></canvas>
 
       <aside class="panel">
-        <div class="panel-section">
-          <span class="label">SCORE</span>
-          <span class="value" id="score">0</span>
-        </div>
-        <div class="panel-section">
-          <span class="label">LINES</span>
-          <span class="value" id="lines">0</span>
-        </div>
-        <div class="panel-section">
-          <span class="label">LEVEL</span>
-          <span class="value" id="level">1</span>
+        <div class="panel-main">
+          <div class="panel-section">
+            <span class="label">SCORE</span>
+            <span class="value" id="score">0</span>
+          </div>
+          <div class="panel-section">
+            <span class="label">LINES</span>
+            <span class="value" id="lines">0</span>
+          </div>
+          <div class="panel-section">
+            <span class="label">LEVEL</span>
+            <span class="value" id="level">1</span>
+          </div>
+
+          <div class="panel-section">
+            <span class="label">NEXT</span>
+            <canvas id="next-canvas" width="120" height="120"></canvas>
+          </div>
+
+          <div class="panel-section" id="energy-section">
+            <span class="label">ENERGY <span class="hint" id="energy-hint"></span></span>
+            <div class="bar"><div id="energy-fill"></div></div>
+          </div>
+
+          <div class="panel-section" id="hold-section">
+            <span class="label">HOLD</span>
+            <canvas id="hold-canvas" width="120" height="72"></canvas>
+          </div>
         </div>
 
-        <div class="panel-section">
-          <span class="label">NEXT</span>
-          <canvas id="next-canvas" width="120" height="120"></canvas>
-        </div>
+        <div class="panel-side">
+          <div class="panel-section controls">
+            <span class="label">CONTROLS</span>
+            <ul>
+              <li><kbd>←</kbd><kbd>→</kbd> move</li>
+              <li><kbd>↑</kbd> rotate</li>
+              <li><kbd>↓</kbd> soft drop</li>
+              <li><kbd>Space</kbd> hard drop</li>
+              <li><kbd>P</kbd> pause</li>
+              <li><kbd>M</kbd> sound</li>
+              <li><kbd>E</kbd> skills</li>
+              <li><kbd>C</kbd> / <kbd>Shift</kbd> hold</li>
+            </ul>
+          </div>
 
-        <div class="panel-section" id="energy-section">
-          <span class="label">ENERGY <span class="hint" id="energy-hint"></span></span>
-          <div class="bar"><div id="energy-fill"></div></div>
-        </div>
+          <div class="panel-section" id="peek" hidden>
+            <span class="label">NEXT 5</span>
+            <canvas id="peek-canvas" width="120" height="200"></canvas>
+          </div>
 
-        <div class="panel-section" id="hold-section" hidden>
-          <span class="label">HOLD</span>
-          <canvas id="hold-canvas" width="120" height="72"></canvas>
-        </div>
+          <div class="panel-section" id="slow" hidden>
+            <span class="label">🐢 SLOW</span>
+            <span class="value" id="slow-time">0s</span>
+          </div>
 
-        <div class="panel-section" id="peek" hidden>
-          <span class="label">NEXT 5</span>
-          <canvas id="peek-canvas" width="120" height="200"></canvas>
-        </div>
+          <div class="panel-section" id="combo" hidden>
+            <span class="label">COMBO</span>
+            <span class="value" id="combo-value">x0</span>
+          </div>
 
-        <div class="panel-section" id="slow" hidden>
-          <span class="label">🐢 SLOW</span>
-          <span class="value" id="slow-time">0s</span>
-        </div>
-
-        <div class="panel-section" id="combo" hidden>
-          <span class="label">COMBO</span>
-          <span class="value" id="combo-value">x0</span>
-        </div>
-
-        <div class="panel-section" id="freeze" hidden>
-          <span class="label">❄ FROZEN</span>
-          <span class="value" id="freeze-time">0s</span>
-        </div>
-
-        <div class="panel-section controls">
-          <span class="label">CONTROLS</span>
-          <ul>
-            <li><kbd>←</kbd><kbd>→</kbd> move</li>
-            <li><kbd>↑</kbd> rotate</li>
-            <li><kbd>↓</kbd> soft drop</li>
-            <li><kbd>Space</kbd> hard drop</li>
-            <li><kbd>P</kbd> pause</li>
-            <li><kbd>M</kbd> sound</li>
-            <li><kbd>E</kbd> skills</li>
-            <li><kbd>C</kbd> take held piece</li>
-          </ul>
+          <div class="panel-section" id="freeze" hidden>
+            <span class="label">❄ FROZEN</span>
+            <span class="value" id="freeze-time">0s</span>
+          </div>
         </div>
       </aside>
     </div>
@@ -84,7 +88,7 @@
       <div class="overlay-box">
         <p id="skill-title">CHOOSE A SKILL</p>
         <ul id="skill-list"></ul>
-        <p class="skill-help">1-5 or ↑↓ + Enter · E / Esc to cancel</p>
+        <p class="skill-help">Number or ↑↓ + Enter · E / Esc to cancel</p>
       </div>
     </div>
 
