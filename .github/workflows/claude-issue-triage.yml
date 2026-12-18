@@ -49,6 +49,8 @@ jobs:
 
             ### Formato del comentario
 
+            El comentario DEBE estar escrito en Markdown válido que GitHub (GitHub Flavored Markdown) renderice correctamente: usa encabezados `##`/`###`, listas con `-` o `1.`, **negritas**, `código en línea` y bloques de código con triple acento grave indicando el lenguaje (```js, ```html, ```css). Deja una línea en blanco entre bloques, no uses HTML salvo el marcador oculto, y escapa o encierra en backticks cualquier carácter que pueda romper el formato. Si el cuerpo contiene bloques de código, pásalo a `gh` de forma segura (p. ej. con `--body-file -` leyendo de un heredoc, ya que no tienes herramienta para crear ficheros) para conservar los saltos de línea.
+
             ```
             <!-- claude-issue-triage -->
             ## 🤖 Diagnóstico automático
