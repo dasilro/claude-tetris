@@ -92,6 +92,35 @@
       </div>
     </div>
 
+    <div id="pause-menu" class="overlay hidden">
+      <div class="overlay-box">
+        <p class="pause-title">PAUSED</p>
+        <div id="pause-main">
+          <ul id="pause-list">
+            <li>Resume</li>
+            <li>Restart</li>
+            <li>View controls</li>
+            <li>Starting level <span class="level-pick"><button type="button" class="step" data-step="-1" tabindex="-1" aria-label="Lower starting level">&lt;</button><b class="level-value">1</b><button type="button" class="step" data-step="1" tabindex="-1" aria-label="Raise starting level">&gt;</button></span></li>
+          </ul>
+          <p class="skill-help">↑↓ + Enter · ←→ level · P / Esc to resume</p>
+        </div>
+        <div id="pause-controls" hidden>
+          <ul class="controls-list">
+            <li><kbd>←</kbd><kbd>→</kbd> move</li>
+            <li><kbd>↑</kbd> / <kbd>X</kbd> rotate</li>
+            <li><kbd>↓</kbd> soft drop</li>
+            <li><kbd>Space</kbd> hard drop</li>
+            <li><kbd>C</kbd> / <kbd>Shift</kbd> hold</li>
+            <li><kbd>E</kbd> skills (energy full)</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pause</li>
+            <li><kbd>M</kbd> sound</li>
+          </ul>
+          <button id="controls-back" type="button">Back</button>
+          <p class="skill-help">Esc / Enter to go back</p>
+        </div>
+      </div>
+    </div>
+
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
