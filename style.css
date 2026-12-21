@@ -393,3 +393,111 @@ kbd {
 #pause-main[hidden], #pause-controls[hidden] {
   display: none;
 }
+
+/* ---- Records ---- */
+#start-title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  color: var(--accent);
+}
+
+.records {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  min-width: 230px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.records h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: var(--label);
+  text-align: center;
+}
+
+.records ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.records li {
+  display: flex;
+  gap: 8px;
+  padding: 2px 4px;
+  color: var(--text);
+}
+
+.records li .rk { width: 1.4em; color: var(--label); }
+.records li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.records li .sc { color: var(--accent); }
+.records li.empty { color: var(--label); }
+
+.records li.highlight {
+  background: var(--accent-glow);
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+.records .rec-stats {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.name-form { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.name-form[hidden], .records[hidden] { display: none; }
+.name-form label { font-size: 12px; letter-spacing: 2px; color: #ffd54f; font-weight: 700; }
+.name-row { display: flex; gap: 6px; }
+
+#name-input {
+  width: 130px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  text-transform: uppercase;
+}
+
+#name-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+
+#save-btn, #start-btn {
+  background: var(--accent);
+  color: var(--btn-text);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 1px;
+}
+
+#start-btn { padding: 10px 28px; font-size: 14px; }
+#save-btn:hover, #start-btn:hover { background: var(--accent-hover); }
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.link-btn:hover { color: var(--danger); }
