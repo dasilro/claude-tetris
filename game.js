@@ -4,28 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - pale blue
-  '#ffb74d', // L - orange
-  '#b0bec5', // N - nut (metallic gray)
-  '#f06292', // + - plus (pink)
-  '#4db6ac', // U - teal
-  '#fff176', // Y - light yellow
-  '#a1887f', // 1x1 - dot (brown)
-  '#ff7043', // 13 power-up: bomb
-  '#ffee58', // 14 power-up: lightning
-  '#ce93d8', // 15 power-up: tint
-  '#8d6e63', // 16 power-up: gravity
-  '#80deea', // 17 power-up: freeze
-  '#f5f5f5', // 18 wildcard (tinted block)
-];
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -127,6 +105,30 @@ function setTheme(theme, persist = true) {
   }
   readThemeColors();
   if (typeof current !== 'undefined' && current) { draw(); drawNext(); }
+}
+
+const skinSelect = document.getElementById('skin-select');
+let activeSkin = SKINS[DEFAULT_SKIN];
+
+function setSkin(name, persist = true) {
+  if (!SKINS[name]) name = DEFAULT_SKIN;
+  activeSkin = SKINS[name];
+  document.documentElement.dataset.skin = name;
+  if (activeSkin.boardBg) document.documentElement.style.setProperty('--skin-bg', activeSkin.boardBg);
+  else document.documentElement.style.removeProperty('--skin-bg');
+  skinSelect.value = name;
+  if (persist) {
+    try { localStorage.setItem(SKIN_KEY, name); } catch (e) { /* ignore */ }
+  }
+  if (typeof current !== 'undefined' && current) {
+    draw(); drawNext(); updateHoldHUD(); updatePeekHUD();
+  }
+}
+
+function initSkin() {
+  let saved = null;
+  try { saved = localStorage.getItem(SKIN_KEY); } catch (e) { /* ignore */ }
+  setSkin(saved, false);
 }
 
 function initTheme() {
@@ -661,13 +663,8 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = themeColors.shine;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  activeSkin.drawCell(context, x * size, y * size, size, activeSkin.colors[colorIndex]);
   const icon = POWERUPS[colorIndex]?.icon || (colorIndex === WILD ? '★' : '');
   if (icon) {
     context.fillStyle = '#222';
@@ -680,7 +677,7 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = themeColors.grid;
+  ctx.strokeStyle = activeSkin.grid || themeColors.grid;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -817,7 +814,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.target === themeBtn) themeBtn.blur();
+  if (e.target === themeBtn || e.target === skinSelect) e.target.blur();
   initAudio(); // browsers only allow audio after a user gesture
   if (e.code === 'KeyM') { muted = !muted; return; }
   if (menuOpen) { handleMenuKey(e); return; }
@@ -860,6 +857,12 @@ themeBtn.addEventListener('click', () => {
   themeBtn.blur(); // prevents Space/Enter from re-triggering the button
 });
 
+skinSelect.addEventListener('change', () => {
+  setSkin(skinSelect.value);
+  skinSelect.blur(); // prevents Space/arrows from changing the skin
+});
+
 initTheme();
+initSkin();
 
 init();
