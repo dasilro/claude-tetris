@@ -40,6 +40,70 @@
   --block-shine: rgba(255, 255, 255, 0.3);
 }
 
+/* ---- Skins (override theme vars; later rules win) ---- */
+:root[data-skin="neon"] {
+  --bg: #000;
+  --surface: #000;
+  --grid: #14142a;
+  --border: #1d3a55;
+  --text: #d8f6ff;
+  --label: #3fa7c4;
+  --muted: #7fb6c8;
+  --accent: #00f0ff;
+  --accent-hover: #7ffaff;
+  --accent-glow: rgba(0, 240, 255, 0.6);
+  --kbd-bg: #06121c;
+  --kbd-border: #1d3a55;
+  --kbd-text: #7fe8ff;
+  --overlay-bg: rgba(0, 0, 0, 0.8);
+  --btn-text: #000;
+}
+:root[data-skin="neon"] #board { box-shadow: 0 0 24px rgba(0, 240, 255, 0.35); border-color: #00f0ff; }
+
+:root[data-skin="pastel"] {
+  --bg: #fdf1f5;
+  --surface: #fffaf8;
+  --grid: #f3e4ea;
+  --border: #e5c9d6;
+  --text: #5c4a5a;
+  --label: #a98fa3;
+  --muted: #8d768a;
+  --accent: #e57fa6;
+  --accent-hover: #d1658f;
+  --accent-glow: rgba(229, 127, 166, 0.3);
+  --kbd-bg: #f7e6ee;
+  --kbd-border: #e5c9d6;
+  --kbd-text: #7a5f74;
+  --overlay-bg: rgba(253, 241, 245, 0.8);
+  --btn-text: #fff;
+  --shadow: rgba(160, 100, 130, 0.2);
+}
+:root[data-skin="pastel"] #board { border-radius: 14px; }
+
+:root[data-skin="pixel"] {
+  --bg: #1b1b2f;
+  --surface: #11111f;
+  --grid: #25253d;
+  --border: #4a4a7a;
+  --text: #f0e9d2;
+  --label: #8c8cc0;
+  --accent: #ffcc00;
+  --accent-hover: #ffe066;
+  --accent-glow: rgba(255, 204, 0, 0.25);
+  --kbd-bg: #2a2a4a;
+  --kbd-border: #4a4a7a;
+  --kbd-text: #f0e9d2;
+  --overlay-bg: rgba(17, 17, 31, 0.85);
+  --btn-text: #11111f;
+}
+:root[data-skin="pixel"] body,
+:root[data-skin="pixel"] .value,
+:root[data-skin="pixel"] .title { font-family: 'Courier New', Courier, monospace; }
+:root[data-skin="pixel"] #board,
+:root[data-skin="pixel"] #next-canvas,
+:root[data-skin="pixel"] #hold-canvas { border-radius: 0; border-width: 3px; image-rendering: pixelated; }
+:root[data-skin="pixel"] .title { text-shadow: 3px 3px 0 #000; }
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -330,3 +394,21 @@ kbd {
 #hold-section.locked {
   opacity: 0.35;
 }
+
+/* ---- Skin selector ---- */
+#skin-select {
+  position: fixed;
+  top: 16px;
+  right: 70px;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#skin-select:hover { border-color: var(--accent); }
+#skin-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
