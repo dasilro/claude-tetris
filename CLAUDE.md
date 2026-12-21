@@ -20,6 +20,7 @@ Open `index.html` directly, or serve statically: `python3 -m http.server 8000` �
 - Energy & skills: clearing lines fills a bar (`gainEnergy`, 10 per line, +10 for a Tetris, max `ENERGY_MAX`=100). `E` opens a menu (game paused) when full; any skill spends the whole bar. `SKILLS`: peek next 5 (`queue` holds `QUEUE_SIZE` upcoming pieces), swap piece (pick 1 of 3), slow time 10 s (`slowLeft`), undo last placement (`snapshot` taken in `lockPiece`, one level), (see Hold below). All UI text is in English.
 - Hold (`holdPiece`, `C` or `Shift`): stashes the current piece in `held`, or swaps with it if one is stashed. Once per piece: `holdLocked` is set on use and cleared in `spawn()`; the HOLD slot is dimmed while locked. The undo `snapshot` also stores `held` so undo stays consistent.
 - Scoring: `LINE_SCORES` × level; hard drop +2/cell, soft drop +1/row. Level up every 10 lines; interval = `max(100, 1000 − (level−1)×90)` ms.
+- High scores (`records.js`, loaded before `game.js`): localStorage `tetris-records` = `{top:[{name,score,lines,level,combo,date}] (max 5), bestCombo, maxLines}`, last name in `tetris-last-name`. `#start-screen` shows on load and the game only begins in `startGame()` (`started` flag; keydown ignores `<input>` targets). `endGame` calls `showGameOverRecords` (name field if the score qualifies, `.highlight` row after saving); `maxCombo` is tracked in `scoreTurn`.
 
 ## Gotchas
 

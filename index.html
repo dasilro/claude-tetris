@@ -92,16 +92,41 @@
       </div>
     </div>
 
+    <div id="start-screen" class="overlay">
+      <div class="overlay-box">
+        <p class="start-title">TETRIS</p>
+        <p class="label">HIGH SCORES</p>
+        <div id="start-table"></div>
+        <p class="records-stats" id="start-stats"></p>
+        <button id="start-btn" type="button">Start</button>
+        <p class="skill-help">Press Enter to start</p>
+        <button id="start-reset-btn" class="link-btn" type="button">Reset records</button>
+      </div>
+    </div>
+
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="go-records" class="records hidden">
+          <div id="go-newrecord" class="hidden">
+            <p class="new-high">NEW HIGH SCORE!</p>
+            <div class="name-row">
+              <input id="name-input" type="text" maxlength="12" placeholder="Your name" autocomplete="off" />
+              <button id="save-record-btn" type="button">Save</button>
+            </div>
+          </div>
+          <div id="go-table"></div>
+          <p class="records-stats" id="go-stats"></p>
+          <button id="go-reset-btn" class="link-btn" type="button">Reset records</button>
+        </div>
         <button id="restart-btn">Restart</button>
       </div>
     </div>
     </div>
   </div>
 
+  <script src="records.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
