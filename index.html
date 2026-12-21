@@ -60,7 +60,7 @@
               <li><kbd>↑</kbd> rotate</li>
               <li><kbd>↓</kbd> soft drop</li>
               <li><kbd>Space</kbd> hard drop</li>
-              <li><kbd>P</kbd> pause</li>
+              <li><kbd>P</kbd> / <kbd>Esc</kbd> pause</li>
               <li><kbd>M</kbd> sound</li>
               <li><kbd>E</kbd> skills</li>
               <li><kbd>C</kbd> / <kbd>Shift</kbd> hold</li>
@@ -98,6 +98,14 @@
       </div>
     </div>
 
+    <div id="pause-menu" class="overlay hidden">
+      <div class="overlay-box">
+        <p id="pause-title">PAUSED</p>
+        <ul id="pause-list"></ul>
+        <p id="pause-help" class="skill-help"></p>
+      </div>
+    </div>
+
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
@@ -109,6 +117,7 @@
   </div>
 
   <script src="skins.js"></script>
+  <script src="pause.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

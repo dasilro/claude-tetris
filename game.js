@@ -137,6 +137,7 @@ function initTheme() {
   setTheme(saved === 'light' ? 'light' : 'dark', false);
 }
 
+let baseLevel = 1; // starting level of the current game
 let board, current, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, freezeLeft;
 let combo, b2b, lastMoveWasRotation, effects, flash;
 let queue, held, holdLocked, energy, slowLeft, peekLeft, snapshot;
@@ -238,7 +239,7 @@ function clearLines(tspin = false) {
     if (Math.floor(lines / POWERUP_EVERY) > Math.floor(before / POWERUP_EVERY)) queue.splice(1, 0, makePiece(POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)])); // next-but-one piece
     scoreTurn(cleared, tspin);
     gainEnergy(cleared * ENERGY_PER_LINE + (cleared === 4 ? ENERGY_PER_LINE : 0));
-    level = Math.floor(lines / 10) + 1;
+    level = Math.max(baseLevel, Math.floor(lines / 10) + 1);
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
   } else {
     scoreTurn(0, tspin);
@@ -737,18 +738,20 @@ function endGame() {
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (gameOver || menuOpen) return;
   paused = !paused;
   if (!paused) {
+    PauseMenu.hide();
+    dropAccum = 0;
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSED';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    PauseMenu.open();
   }
 }
+PauseMenu.onResume = togglePause;
+PauseMenu.onRestart = init;
 
 function loop(ts) {
   if (gameOver || paused || menuOpen) return;
@@ -783,10 +786,12 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  baseLevel = PauseMenu.getStartLevel();
+  level = baseLevel;
   paused = false;
+  PauseMenu.hide();
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
   dropAccum = 0;
   freezeLeft = 0;
   energy = 0;
@@ -817,8 +822,10 @@ document.addEventListener('keydown', e => {
   if (e.target === themeBtn || e.target === skinSelect) e.target.blur();
   initAudio(); // browsers only allow audio after a user gesture
   if (e.code === 'KeyM') { muted = !muted; return; }
+  if (paused && PauseMenu.isOpen()) { PauseMenu.handleKey(e); return; }
   if (menuOpen) { handleMenuKey(e); return; }
-  if (e.code === 'KeyP') { togglePause(); return; }
+  if ((e.code === 'KeyP' || e.code === 'Escape') && !gameOver) { if (!e.repeat) togglePause(); return; }
+  if (PauseMenu.blocksGameKey(e)) return;
   if (paused || gameOver) return;
   switch (e.code) {
     case 'KeyE':
