@@ -89,6 +89,7 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
+const skinSelect = document.getElementById('skin-select');
 const freezeEl = document.getElementById('freeze');
 const freezeTimeEl = document.getElementById('freeze-time');
 const comboEl = document.getElementById('combo');
@@ -125,8 +126,7 @@ function setTheme(theme, persist = true) {
   if (persist) {
     try { localStorage.setItem(THEME_KEY, light ? 'light' : 'dark'); } catch (e) { /* ignore */ }
   }
-  readThemeColors();
-  if (typeof current !== 'undefined' && current) { draw(); drawNext(); }
+  readThemeColorsAndRedraw();
 }
 
 function initTheme() {
@@ -659,18 +659,106 @@ function updateHUD() {
   updateSlowHUD();
 }
 
+// ---- Skins ----
+const SKIN_KEY = 'tetris-skin';
+let skin = 'retro';
+
+function mix(hex, target, t) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [n >> 16 & 255, n >> 8 & 255, n & 255].map((v, i) => Math.round(v + (target[i] - v) * t));
+  return `rgb(${ch[0]},${ch[1]},${ch[2]})`;
+}
+
+function roundRect(context, x, y, w, h, r) {
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + w, y, x + w, y + h, r);
+  context.arcTo(x + w, y + h, x, y + h, r);
+  context.arcTo(x, y + h, x, y, r);
+  context.arcTo(x, y, x + w, y, r);
+  context.closePath();
+}
+
+// Each skin draws one block at pixel (px, py) with side s (s = size - 2 inner area).
+const SKINS = {
+  retro(context, px, py, s, color) {
+    context.fillStyle = color;
+    context.fillRect(px, py, s, s);
+    context.fillStyle = themeColors.shine;
+    context.fillRect(px, py, s, Math.max(2, s * 0.13));
+  },
+  neon(context, px, py, s, color) {
+    context.shadowColor = color;
+    context.shadowBlur = Math.max(4, s * 0.45);
+    context.fillStyle = mix(color, [0, 0, 0], 0.7);
+    context.fillRect(px, py, s, s);
+    context.strokeStyle = color;
+    context.lineWidth = 2;
+    context.strokeRect(px + 1, py + 1, s - 2, s - 2);
+    context.shadowBlur = 0;
+    context.shadowColor = 'transparent';
+  },
+  pastel(context, px, py, s, color) {
+    const r = s * 0.3;
+    roundRect(context, px, py, s, s, r);
+    context.fillStyle = mix(color, [255, 255, 255], 0.45);
+    context.fill();
+    context.strokeStyle = mix(color, [0, 0, 0], 0.3); // keeps contrast on light backgrounds
+    context.lineWidth = 1.5;
+    roundRect(context, px + 0.75, py + 0.75, s - 1.5, s - 1.5, r);
+    context.stroke();
+  },
+  pixel(context, px, py, s, color) {
+    const u = s / 6; // 6x6 "pixels" per block
+    const light = mix(color, [255, 255, 255], 0.35), dark = mix(color, [0, 0, 0], 0.35);
+    context.fillStyle = color;
+    context.fillRect(px, py, s, s);
+    context.fillStyle = light; // top/left bevel
+    context.fillRect(px, py, s, u);
+    context.fillRect(px, py, u, s);
+    context.fillStyle = dark; // bottom/right bevel
+    context.fillRect(px, py + s - u, s, u);
+    context.fillRect(px + s - u, py, u, s);
+    for (let i = 1; i < 5; i++)  // checker texture inside
+      for (let j = 1; j < 5; j++)
+        if ((i + j) % 2 === 0) {
+          context.fillStyle = (i + j) % 4 === 0 ? light : dark;
+          context.globalAlpha *= 0.45;
+          context.fillRect(px + i * u, py + j * u, u, u);
+          context.globalAlpha /= 0.45;
+        }
+  },
+};
+
+function readThemeColorsAndRedraw() {
+  readThemeColors();
+  if (typeof current !== 'undefined' && current) { draw(); drawNext(); updateHoldHUD(); updatePeekHUD(); }
+}
+
+function setSkin(name, persist = true) {
+  skin = SKINS[name] ? name : 'retro';
+  document.documentElement.dataset.skin = skin;
+  skinSelect.value = skin;
+  if (persist) {
+    try { localStorage.setItem(SKIN_KEY, skin); } catch (e) { /* ignore */ }
+  }
+  readThemeColorsAndRedraw();
+}
+
+function initSkin() {
+  let saved = null;
+  try { saved = localStorage.getItem(SKIN_KEY); } catch (e) { /* ignore */ }
+  setSkin(saved, false);
+}
+
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
   const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = themeColors.shine;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  SKINS[skin](context, x * size + 1, y * size + 1, size - 2, color);
   const icon = POWERUPS[colorIndex]?.icon || (colorIndex === WILD ? '★' : '');
   if (icon) {
-    context.fillStyle = '#222';
+    context.fillStyle = skin === 'neon' ? '#fff' : '#222';
     context.font = `${Math.floor(size * 0.6)}px sans-serif`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
@@ -860,6 +948,9 @@ themeBtn.addEventListener('click', () => {
   themeBtn.blur(); // prevents Space/Enter from re-triggering the button
 });
 
+skinSelect.addEventListener('change', () => { setSkin(skinSelect.value); skinSelect.blur(); });
+
 initTheme();
+initSkin();
 
 init();
