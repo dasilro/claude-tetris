@@ -230,6 +230,74 @@ kbd {
   background: var(--accent-hover);
 }
 
+/* ---- Pause menu ---- */
+#pause-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--accent);
+}
+
+.pause-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 200px;
+}
+
+.pause-list > button,
+.pause-row {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.pause-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: default;
+}
+
+.pause-row button {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#start-level {
+  min-width: 2ch;
+  font-family: 'Courier New', Courier, monospace;
+  color: var(--accent);
+}
+
+.pause-list > button:hover,
+.pause-list .sel {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pause-keys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 /* ---- Theme toggle ---- */
 #theme-toggle {
   position: fixed;

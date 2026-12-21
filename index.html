@@ -54,7 +54,7 @@
               <li><kbd>↑</kbd> rotate</li>
               <li><kbd>↓</kbd> soft drop</li>
               <li><kbd>Space</kbd> hard drop</li>
-              <li><kbd>P</kbd> pause</li>
+              <li><kbd>P</kbd> / <kbd>Esc</kbd> pause</li>
               <li><kbd>M</kbd> sound</li>
               <li><kbd>E</kbd> skills</li>
               <li><kbd>C</kbd> / <kbd>Shift</kbd> hold</li>
@@ -89,6 +89,37 @@
         <p id="skill-title">CHOOSE A SKILL</p>
         <ul id="skill-list"></ul>
         <p class="skill-help">Number or ↑↓ + Enter · E / Esc to cancel</p>
+      </div>
+    </div>
+
+    <div id="pause-menu" class="overlay hidden">
+      <div class="overlay-box">
+        <p id="pause-title">PAUSED</p>
+        <div id="pause-main" class="pause-list">
+          <button type="button" data-action="resume">Resume</button>
+          <button type="button" data-action="restart">Restart</button>
+          <button type="button" data-action="controls">Controls</button>
+          <div class="pause-row" data-action="level">
+            <span>Start level</span>
+            <button type="button" id="lvl-down" aria-label="Lower start level">◀</button>
+            <span id="start-level">1</span>
+            <button type="button" id="lvl-up" aria-label="Raise start level">▶</button>
+          </div>
+        </div>
+        <div id="pause-controls" class="pause-list" hidden>
+          <ul class="pause-keys">
+            <li><kbd>←</kbd><kbd>→</kbd> move</li>
+            <li><kbd>↑</kbd> / <kbd>X</kbd> rotate</li>
+            <li><kbd>↓</kbd> soft drop</li>
+            <li><kbd>Space</kbd> hard drop</li>
+            <li><kbd>C</kbd> / <kbd>Shift</kbd> hold</li>
+            <li><kbd>E</kbd> skills</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pause</li>
+            <li><kbd>M</kbd> sound</li>
+          </ul>
+          <button type="button" data-action="back">Back</button>
+        </div>
+        <p class="skill-help">↑↓ + Enter · ←→ start level · P / Esc resume</p>
       </div>
     </div>
 
