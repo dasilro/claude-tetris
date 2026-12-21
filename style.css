@@ -86,7 +86,7 @@ body {
 #board {
   display: block;
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--skin-bg, var(--surface));
   border-radius: 4px;
   box-shadow: 0 0 40px var(--shadow);
 }
@@ -228,6 +228,26 @@ kbd {
 
 #restart-btn:hover {
   background: var(--accent-hover);
+}
+
+/* ---- Skin selector ---- */
+#skin-select {
+  position: fixed;
+  top: 16px;
+  right: 72px;
+  height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#skin-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* ---- Theme toggle ---- */
