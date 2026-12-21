@@ -60,6 +60,29 @@
 }
 :root[data-skin="neon"] #board { box-shadow: 0 0 24px rgba(0, 240, 255, 0.35); border-color: #00f0ff; }
 
+/* Neon + light: light page, canvases stay dark so the glow reads */
+:root[data-skin="neon"][data-theme="light"] {
+  --bg: #e6f4f8;
+  --surface: #ffffff;
+  --border: #7fb6c8;
+  --text: #0b2b36;
+  --label: #2c7f98;
+  --muted: #2f5f70;
+  --accent: #0090a8;
+  --accent-hover: #006f82;
+  --accent-glow: rgba(0, 144, 168, 0.35);
+  --kbd-bg: #d3eaf1;
+  --kbd-border: #7fb6c8;
+  --kbd-text: #0b4a5c;
+  --overlay-bg: rgba(230, 244, 248, 0.82);
+  --btn-text: #fff;
+  --shadow: rgba(0, 80, 100, 0.2);
+  --grid: #14142a; /* grid is drawn on the dark canvases */
+}
+:root[data-skin="neon"][data-theme="light"] #board,
+:root[data-skin="neon"][data-theme="light"] #next-canvas,
+:root[data-skin="neon"][data-theme="light"] #hold-canvas { background: #000; border-color: #00b8cc; }
+
 :root[data-skin="pastel"] {
   --bg: #fdf1f5;
   --surface: #fffaf8;
@@ -79,6 +102,25 @@
   --shadow: rgba(160, 100, 130, 0.2);
 }
 :root[data-skin="pastel"] #board { border-radius: 14px; }
+
+:root[data-skin="pastel"][data-theme="dark"] {
+  --bg: #1e1722;
+  --surface: #2a2030;
+  --grid: #362a3d;
+  --border: #5a4560;
+  --text: #f0dce8;
+  --label: #a98fa3;
+  --muted: #bfa5b9;
+  --accent: #f08fb4;
+  --accent-hover: #ffb0cd;
+  --accent-glow: rgba(240, 143, 180, 0.35);
+  --kbd-bg: #3a2c42;
+  --kbd-border: #5a4560;
+  --kbd-text: #e5cadd;
+  --overlay-bg: rgba(30, 23, 34, 0.82);
+  --btn-text: #2a1a30;
+  --shadow: rgba(0, 0, 0, 0.5);
+}
 
 :root[data-skin="pixel"] {
   --bg: #1b1b2f;
@@ -103,6 +145,26 @@
 :root[data-skin="pixel"] #next-canvas,
 :root[data-skin="pixel"] #hold-canvas { border-radius: 0; border-width: 3px; image-rendering: pixelated; }
 :root[data-skin="pixel"] .title { text-shadow: 3px 3px 0 #000; }
+
+:root[data-skin="pixel"][data-theme="light"] {
+  --bg: #ece3c8;
+  --surface: #fbf6e4;
+  --grid: #ddd3b3;
+  --border: #8a7a4a;
+  --text: #2b2540;
+  --label: #6b5f8a;
+  --muted: #4d4468;
+  --accent: #b07d00;
+  --accent-hover: #8a6100;
+  --accent-glow: rgba(176, 125, 0, 0.25);
+  --kbd-bg: #e0d6b4;
+  --kbd-border: #8a7a4a;
+  --kbd-text: #2b2540;
+  --overlay-bg: rgba(236, 227, 200, 0.88);
+  --btn-text: #fff;
+  --shadow: rgba(60, 50, 20, 0.2);
+}
+:root[data-skin="pixel"][data-theme="light"] .title { text-shadow: 3px 3px 0 #c9bd94; }
 
 *, *::before, *::after {
   box-sizing: border-box;
