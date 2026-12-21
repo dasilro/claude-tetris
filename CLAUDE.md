@@ -22,6 +22,7 @@ Open `index.html` directly, or serve statically: `python3 -m http.server 8000` �
 - Skins (`skins.js`, loaded before `game.js`): `SKINS` = retro/neon/pastel/pixel, each with `colors` (19 entries, indexed like pieces), `grid`, `boardBg` (null = CSS theme; else `--skin-bg`) and `drawCell`. `drawBlock` delegates to `activeSkin.drawCell` and draws power-up/wildcard icons on top. `setSkin` (select `#skin-select`, key `tetris-skin`) redraws board/next/hold/peek without reload.
 - Pause menu (`pause.js`, `PauseMenu`, loaded before `game.js`): `P`/`Esc` pauses and opens `#pause-menu` (Resume, Restart via `init()`, Controls view, Starting level 1–10 saved in `tetris-start-level`, used by `init()` and as the floor for level-ups). Game keys are blocked while open and for 200 ms / until keyup of keys held at resume (`blocksGameKey`). The `#overlay` is now Game Over only.
 - Scoring: `LINE_SCORES` × level; hard drop +2/cell, soft drop +1/row. Level up every 10 lines; interval = `max(100, 1000 − (level−1)×90)` ms.
+- High scores (`records.js`, loaded before `game.js`): localStorage `tetris-records` = `{top:[{name,score,lines,level,combo,date}] (max 5), bestCombo, maxLines}`, last name in `tetris-last-name`. `#start-screen` shows on load and the game only begins in `startGame()` (`started` flag; keydown ignores `<input>` targets). `endGame` calls `showGameOverRecords` (name field if the score qualifies, `.highlight` row after saving); `maxCombo` is tracked in `scoreTurn`.
 
 ## Gotchas
 

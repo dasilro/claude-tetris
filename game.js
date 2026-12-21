@@ -140,6 +140,7 @@ function initTheme() {
 let baseLevel = 1; // starting level of the current game
 let board, current, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, freezeLeft;
 let combo, b2b, lastMoveWasRotation, effects, flash;
+let maxCombo = 0, started = false, records, lastEntry;
 let queue, held, holdLocked, energy, slowLeft, peekLeft, snapshot;
 let menuOpen = false, menuItems = [], menuIndex = 0;
 
@@ -262,6 +263,7 @@ function scoreTurn(cleared, tspin) {
     return;
   }
   combo++;
+  maxCombo = Math.max(maxCombo, combo);
   const tetris = cleared === 4;
   let base = (tspin ? T_SPIN_SCORES[cleared] : LINE_SCORES[cleared]) * level;
   let label = tspin ? `T-SPIN ${SPIN_NAMES[cleared]}` : (tetris ? 'TETRIS' : '');
@@ -734,7 +736,62 @@ function endGame() {
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Score: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  overlay.classList.remove('hidden'); // must be visible before the name input can take focus
+  showGameOverRecords();
+}
+
+// ---- High scores UI (logic lives in records.js) ----
+const startScreenEl = document.getElementById('start-screen');
+const goRecordsEl = document.getElementById('go-records');
+const goNewRecordEl = document.getElementById('go-newrecord');
+const nameInput = document.getElementById('name-input');
+
+function refreshRecordsUI(highlightIdx) {
+  records = loadRecords();
+  renderRecordsTable(document.getElementById('start-table'), records, -1);
+  renderRecordsStats(document.getElementById('start-stats'), records);
+  renderRecordsTable(document.getElementById('go-table'), records, highlightIdx);
+  renderRecordsStats(document.getElementById('go-stats'), records);
+}
+
+function showGameOverRecords() {
+  records = loadRecords();
+  const qualifies = qualifiesForTop(records, score);
+  updateRecordStats(records, maxCombo, lines);
+  refreshRecordsUI(-1);
+  goRecordsEl.classList.remove('hidden');
+  goNewRecordEl.classList.toggle('hidden', !qualifies);
+  if (qualifies) {
+    nameInput.value = getLastName();
+    nameInput.focus();
+    nameInput.select();
+  }
+}
+
+function saveRecordEntry() {
+  if (goNewRecordEl.classList.contains('hidden')) return;
+  const name = nameInput.value.trim().slice(0, NAME_MAX_LEN) || 'Player';
+  setLastName(name);
+  records = loadRecords();
+  const idx = insertRecord(records, { name, score, lines, level, combo: maxCombo, date: new Date().toISOString() });
+  goNewRecordEl.classList.add('hidden');
+  refreshRecordsUI(idx);
+  restartBtn.focus();
+}
+
+function resetRecordsUI() {
+  if (!confirm('Reset all records?')) return;
+  resetRecords();
+  if (gameOver) updateRecordStats(loadRecords(), maxCombo, lines); // keep this run's stats
+  refreshRecordsUI(-1);
+}
+
+function startGame() {
+  if (started) return;
+  started = true;
+  startScreenEl.classList.add('hidden');
+  document.getElementById('start-btn').blur();
+  init();
 }
 
 function togglePause() {
@@ -803,6 +860,10 @@ function init() {
   menuOpen = false;
   skillMenuEl.classList.add('hidden');
   combo = 0;
+  maxCombo = 0;
+  goRecordsEl.classList.add('hidden');
+  restartBtn.blur(); // else Space would re-click the hidden button
+  nameInput.blur();
   b2b = false;
   lastMoveWasRotation = false;
   effects = [];
@@ -819,6 +880,11 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement) return; // typing a name
+  if (!started) {
+    if (e.code === 'Enter') { e.preventDefault(); startGame(); }
+    return;
+  }
   if (e.target === themeBtn || e.target === skinSelect) e.target.blur();
   initAudio(); // browsers only allow audio after a user gesture
   if (e.code === 'KeyM') { muted = !muted; return; }
@@ -858,6 +924,13 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('save-record-btn').addEventListener('click', saveRecordEntry);
+document.getElementById('go-reset-btn').addEventListener('click', resetRecordsUI);
+document.getElementById('start-reset-btn').addEventListener('click', resetRecordsUI);
+nameInput.addEventListener('keydown', e => {
+  if (e.code === 'Enter') { e.preventDefault(); saveRecordEntry(); }
+});
 
 themeBtn.addEventListener('click', () => {
   setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
@@ -871,5 +944,4 @@ skinSelect.addEventListener('change', () => {
 
 initTheme();
 initSkin();
-
-init();
+refreshRecordsUI(-1);
