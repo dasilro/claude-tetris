@@ -667,7 +667,7 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   activeSkin.drawCell(context, x * size, y * size, size, activeSkin.colors[colorIndex]);
   const icon = POWERUPS[colorIndex]?.icon || (colorIndex === WILD ? '★' : '');
   if (icon) {
-    context.fillStyle = '#222';
+    context.fillStyle = activeSkin.iconColor || '#222';
     context.font = `${Math.floor(size * 0.6)}px sans-serif`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';

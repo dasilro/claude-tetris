@@ -59,6 +59,7 @@ const SKINS = {
     colors: NEON_COLORS,
     grid: '#1a1a2e',
     boardBg: '#000000',
+    iconColor: '#ffffff',
     drawCell(ctx, px, py, size, color) {
       ctx.save();
       ctx.shadowColor = color;
