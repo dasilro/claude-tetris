@@ -88,6 +88,7 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const startBtn = document.getElementById('start-btn');
 const themeBtn = document.getElementById('theme-toggle');
 const freezeEl = document.getElementById('freeze');
 const freezeTimeEl = document.getElementById('freeze-time');
@@ -136,6 +137,7 @@ function initTheme() {
 }
 
 let board, current, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, freezeLeft;
+let started = false, runBestCombo = 0;
 let combo, b2b, lastMoveWasRotation, effects, flash;
 let queue, held, holdLocked, energy, slowLeft, peekLeft, snapshot;
 let menuOpen = false, menuItems = [], menuIndex = 0;
@@ -259,6 +261,7 @@ function scoreTurn(cleared, tspin) {
     return;
   }
   combo++;
+  if (combo > runBestCombo) runBestCombo = combo;
   const tetris = cleared === 4;
   let base = (tspin ? T_SPIN_SCORES[cleared] : LINE_SCORES[cleared]) * level;
   let label = tspin ? `T-SPIN ${SPIN_NAMES[cleared]}` : (tetris ? 'TETRIS' : '');
@@ -731,12 +734,118 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+// ---- Local records (localStorage) ----
+const RECORDS_KEY = 'tetris.records.v1';
+const MAX_RECORDS = 5;
+const NAME_MAX = 12;
+const startOverlay = document.getElementById('start-overlay');
+const startRecordsEl = document.getElementById('start-records');
+const overlayRecordsEl = document.getElementById('overlay-records');
+const nameForm = document.getElementById('name-form');
+const nameInput = document.getElementById('name-input');
+let pendingRun = null; // finished run waiting for a name
+
+function loadRecords() {
+  const empty = { top: [], bestCombo: 0, maxLines: 0 };
+  try {
+    const d = JSON.parse(localStorage.getItem(RECORDS_KEY));
+    if (!d || !Array.isArray(d.top)) return empty;
+    return {
+      top: d.top.filter(e => e && Number.isFinite(e.score))
+        .map(e => ({ name: cleanName(e.name), score: e.score | 0 }))
+        .sort((a, b) => b.score - a.score).slice(0, MAX_RECORDS),
+      bestCombo: Number(d.bestCombo) || 0,
+      maxLines: Number(d.maxLines) || 0,
+    };
+  } catch (_) { return empty; }
+}
+
+function saveRecords(rec) {
+  try { localStorage.setItem(RECORDS_KEY, JSON.stringify(rec)); } catch (_) { /* storage unavailable */ }
+}
+
+function cleanName(s) {
+  const n = String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, NAME_MAX);
+  return n || 'PLAYER';
+}
+
+function qualifies(sc) {
+  if (sc <= 0) return false;
+  const top = loadRecords().top;
+  return top.length < MAX_RECORDS || sc > top[top.length - 1].score;
+}
+
+// Renders the table with textContent only; highlightIdx marks the current run.
+function renderRecords(el, highlightIdx = -1) {
+  const rec = loadRecords();
+  el.textContent = '';
+  const h = document.createElement('h3');
+  h.textContent = 'TOP 5';
+  const ol = document.createElement('ol');
+  for (let i = 0; i < MAX_RECORDS; i++) {
+    const li = document.createElement('li');
+    const e = rec.top[i];
+    const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = (i + 1) + '.';
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e ? e.name : '---';
+    const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = e ? e.score.toLocaleString() : '';
+    li.append(rk, nm, sc);
+    if (!e) li.classList.add('empty');
+    if (i === highlightIdx) li.classList.add('highlight');
+    ol.appendChild(li);
+  }
+  const stats = document.createElement('div');
+  stats.className = 'rec-stats';
+  const a = document.createElement('span'); a.textContent = `Best combo: x${rec.bestCombo}`;
+  const b = document.createElement('span'); b.textContent = `Max lines: ${rec.maxLines}`;
+  stats.append(a, b);
+  el.append(h, ol, stats);
+}
+
+function submitRecord(name) {
+  const rec = loadRecords();
+  const entry = { name: cleanName(name), score: pendingRun.score };
+  rec.top.push(entry);
+  rec.top.sort((a, b) => b.score - a.score);
+  const idx = rec.top.indexOf(entry);
+  rec.top = rec.top.slice(0, MAX_RECORDS);
+  saveRecords(rec);
+  pendingRun = null;
+  nameForm.hidden = true;
+  renderRecords(overlayRecordsEl, idx < MAX_RECORDS ? idx : -1);
+  overlayTitle.textContent = 'NEW RECORD!';
+  restartBtn.focus();
+}
+
+function resetRecords() {
+  try { localStorage.removeItem(RECORDS_KEY); } catch (_) { /* ignore */ }
+  renderRecords(startRecordsEl);
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Score: ${score.toLocaleString()}`;
+  // Best combo / max lines are tracked regardless of the score ranking.
+  const rec = loadRecords();
+  rec.bestCombo = Math.max(rec.bestCombo, runBestCombo);
+  rec.maxLines = Math.max(rec.maxLines, lines);
+  const makesTop = qualifies(score);
+  saveRecords(rec);
+  pendingRun = makesTop ? { score } : null;
+  nameForm.hidden = !makesTop;
+  renderRecords(overlayRecordsEl);
+  overlayRecordsEl.hidden = false;
   overlay.classList.remove('hidden');
+  if (makesTop) { nameInput.value = ''; setTimeout(() => nameInput.focus(), 0); }
+}
+
+function startGame() {
+  if (started) return;
+  started = true;
+  startOverlay.classList.add('hidden');
+  startBtn.blur();
+  init();
 }
 
 function togglePause() {
@@ -749,6 +858,8 @@ function togglePause() {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSED';
     overlayScore.textContent = '';
+    nameForm.hidden = true;
+    overlayRecordsEl.hidden = true;
     overlay.classList.remove('hidden');
   }
 }
@@ -801,6 +912,7 @@ function init() {
   menuOpen = false;
   skillMenuEl.classList.add('hidden');
   combo = 0;
+  runBestCombo = 0;
   b2b = false;
   lastMoveWasRotation = false;
   effects = [];
@@ -817,6 +929,12 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  // Typing a name: never trigger game controls.
+  if (e.target === nameInput) { e.stopPropagation(); return; }
+  if (!started) {
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); startGame(); }
+    return;
+  }
   if (e.target === themeBtn) themeBtn.blur();
   initAudio(); // browsers only allow audio after a user gesture
   if (e.code === 'KeyM') { muted = !muted; return; }
@@ -853,7 +971,16 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => { pendingRun = null; restartBtn.blur(); init(); });
+startBtn.addEventListener('click', startGame);
+document.getElementById('reset-records-btn').addEventListener('click', e => {
+  e.currentTarget.blur();
+  if (confirm('Reset all records?')) resetRecords();
+});
+nameForm.addEventListener('submit', e => {
+  e.preventDefault();
+  if (pendingRun) submitRecord(nameInput.value);
+});
 
 themeBtn.addEventListener('click', () => {
   setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
@@ -862,4 +989,4 @@ themeBtn.addEventListener('click', () => {
 
 initTheme();
 
-init();
+renderRecords(startRecordsEl); // game starts from the start screen
